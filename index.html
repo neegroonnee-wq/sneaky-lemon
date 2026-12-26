@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff7a1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="google" content="notranslate">
+<meta name="description" content="A party game for 3 to 12 friends and one phone. Find the imposter!">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sneaky Lemon">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Sneaky Lemon</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cellipse cx='50' cy='50' rx='46' ry='34' fill='%23ffdf33'/%3E%3Ccircle cx='36' cy='48' r='6' fill='%2310302a'/%3E%3Ccircle cx='64' cy='48' r='6' fill='%2310302a'/%3E%3C/svg%3E">
+<style>
+:root{
+  --tangerine:#ff7a1a; --lemon:#ffdf33; --leaf:#0c5a45; --deep:#07382c;
+  --mint:#dff5d8; --ink:#10302a; --pink:#d92f57; --white:#fff;
+  --font:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold","Nunito",Roboto,"Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+body{font-family:var(--font);font-size:1.0625rem;line-height:1.4;color:var(--ink);
+  background:var(--bg,var(--tangerine));-webkit-tap-highlight-color:transparent}
+body[data-screen=home]{--bg:var(--tangerine)}
+body[data-screen=players],body[data-screen=settings]{--bg:var(--mint)}
+body[data-screen=pass],body[data-screen=card]{--bg:var(--leaf);color:#fff}
+body[data-screen=talk]{--bg:var(--lemon)}
+body[data-screen=vote]{--bg:var(--mint)}
+body[data-screen=result]{--bg:var(--lemon)}
+#app{max-width:30rem;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
+  padding:calc(1rem + env(safe-area-inset-top)) 1.25rem calc(1.25rem + env(safe-area-inset-bottom))}
+h1,h2{font-weight:900;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
+h1{font-size:clamp(2rem,9vw,2.6rem)}
+h1:focus{outline:none}
+h2{font-size:1.25rem;letter-spacing:-.01em}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;touch-action:manipulation}
+button:focus-visible,input:focus-visible,label:focus-within{outline:4px solid var(--pink);outline-offset:3px}
+button:disabled{cursor:not-allowed}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:2.75rem;margin-bottom:.75rem}
+.link{background:none;font-weight:800;min-height:2.75rem;padding:0;text-decoration:underline;text-underline-offset:.25em;text-decoration-thickness:2px}
+.grow{flex:1}
+.stack{display:flex;flex-direction:column;gap:.75rem}
+.end{margin-top:auto;padding-top:1.5rem}
+.big{display:block;width:100%;min-height:4rem;padding:.75rem 1.25rem;border-radius:1.25rem;font-size:1.3rem;font-weight:900;
+  background:var(--ink);color:#fff;transition:transform .1s;overflow-wrap:anywhere}
+.big:active:not(:disabled){transform:scale(.98)}
+.big.light{background:#fff;color:var(--ink)}
+.big.sun{background:var(--lemon);color:var(--ink)}
+.big:disabled{background:#a9c4b0;color:#294a40}
+.center{text-align:center}
+.note{font-size:1rem}
+.warn{margin-top:.6rem;color:#a5143a;font-weight:800;min-height:1.5rem}
+svg.fruit{display:block;overflow:visible}
+
+/* home */
+.hero{flex:1;display:flex;flex-direction:column;justify-content:center;gap:1.5rem}
+.hero h1{font-size:clamp(3.6rem,19vw,5.6rem);line-height:.86;letter-spacing:-.045em}
+.bowl{display:flex;align-items:flex-end;justify-content:center}
+.bowl svg{width:32%;margin:0 -1%}
+.bowl svg:nth-child(2){width:38%;z-index:1}
+.how{list-style:none;padding:0;display:grid;gap:.6rem;font-weight:700;font-size:1.1rem}
+
+/* players */
+.add{display:flex;gap:.6rem;margin-top:1rem}
+.add input{flex:1;min-width:0;height:3.5rem;border:3px solid var(--ink);border-radius:1.1rem;padding:0 1rem;background:#fff;font-weight:700;font-size:1.1rem}
+.add input::placeholder{color:#58736a;opacity:1}
+.add button{height:3.5rem;padding:0 1.3rem;border-radius:1.1rem;background:var(--tangerine);font-weight:900;color:var(--ink)}
+.names{list-style:none;padding:0;display:grid;gap:.5rem}
+.names li{display:flex;align-items:center;gap:.75rem;background:#fff;border-radius:1.1rem;padding:.35rem .35rem .35rem .75rem;font-weight:800;font-size:1.1rem}
+.names svg{width:2.1rem;flex:none}
+.names span{flex:1;text-align:left;min-width:0;overflow-wrap:anywhere}
+.names button{width:2.75rem;height:2.75rem;border-radius:.9rem;background:none;font-size:1.5rem;font-weight:700;line-height:1}
+.names button:hover{background:var(--mint)}
+
+/* settings */
+.block{margin-top:1.6rem}
+.row{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:.6rem}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.cat{text-align:left;border-radius:1.1rem;padding:.7rem .9rem;min-height:4.4rem;background:#fff;border:3px solid transparent;font-weight:900;line-height:1.15;display:flex;flex-direction:column;justify-content:space-between;gap:.3rem}
+.cat small{font-weight:700;font-size:.875rem}
+.cat[aria-pressed=true]{background:var(--tangerine);border-color:var(--ink)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.4rem}
+.seg button{min-height:3.25rem;border-radius:1rem;background:#fff;font-weight:900;border:3px solid transparent}
+.seg button[aria-pressed=true]{background:var(--tangerine);border-color:var(--ink)}
+.seg button:disabled{background:#c9e2c5;color:#49655b}
+.switch{display:flex;align-items:center;gap:1rem;background:#fff;border-radius:1.1rem;padding:.9rem 1rem;cursor:pointer}
+.switch div{flex:1}
+.switch b{display:block;font-weight:900}
+.switch input{appearance:none;-webkit-appearance:none;width:3.6rem;height:2.1rem;border-radius:2rem;background:#7c948b;position:relative;flex:none;cursor:pointer;outline:none;transition:background-color .15s}
+.switch input::after{content:"";position:absolute;width:1.6rem;height:1.6rem;border-radius:50%;background:#fff;top:.25rem;left:.25rem;transition:transform .15s}
+.switch input:checked{background:var(--leaf)}
+.switch input:checked::after{transform:translateX(1.5rem)}
+
+/* pass + card */
+.pass{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1rem}
+.pass svg{width:min(48vw,13rem)}
+.pass p{font-size:1.3rem;font-weight:700}
+.pass h1{font-size:clamp(2.8rem,15vw,4.4rem);color:var(--lemon)}
+.dots{display:flex;gap:.35rem;flex-wrap:wrap;justify-content:center}
+.dots i{width:.8rem;height:.8rem;border-radius:50%;background:#3f8370}
+.dots i.done{background:var(--tangerine)}
+.dots i.now{background:#fff}
+/* The open card looks the same for everybody, so nobody can read a role from its colour or shape. */
+.secret{flex:1;min-height:15rem;border-radius:2rem;background:var(--tangerine);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1.25rem;gap:.6rem;overflow:hidden}
+.secret.open{background:#fff}
+.secret svg{width:9rem}
+.secret .label{font-weight:800;font-size:1.15rem}
+.secret .word{font-weight:900;font-size:clamp(2.4rem,12.5vw,3.6rem);line-height:1;letter-spacing:-.03em;max-width:100%}
+.secret .tip{font-weight:700;min-height:4.2em;max-width:19rem}
+.hold{width:100%;min-height:7rem;border-radius:2rem;background:var(--lemon);color:var(--ink);font-size:1.5rem;font-weight:900;touch-action:none;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hold.down{background:#fff}
+body[data-screen=card]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body[data-screen=card] .big:disabled{background:#1c6d56;color:#cfe9df}
+
+/* talk */
+.talk{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1rem}
+.slice{width:min(62vw,16rem);height:auto}
+.slice path{transition:opacity .4s}
+.clock{font-size:clamp(3.6rem,20vw,5.2rem);font-weight:900;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.clock.up{font-size:clamp(2.8rem,14vw,4rem)}
+.first h1{font-size:clamp(2.2rem,10vw,3rem);margin-bottom:.6rem}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;width:100%}
+.pair .big{min-height:3.5rem;font-size:1.1rem}
+
+/* vote */
+.vote{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.4rem,1fr));gap:.6rem;margin-top:1.25rem}
+.vote button{background:#fff;border:3px solid transparent;border-radius:1.4rem;padding:.8rem .5rem;font-weight:900;display:flex;flex-direction:column;align-items:center;gap:.4rem;overflow-wrap:anywhere;min-width:0}
+.vote button span{max-width:100%}
+.vote svg{width:3.4rem}
+.vote button[aria-pressed=true]{background:var(--tangerine);border-color:var(--ink)}
+
+/* result */
+.lemons{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem 1.5rem;margin:1.25rem 0}
+.lemons figure{width:min(8.5rem,42%);text-align:center;animation:pop .45s cubic-bezier(.2,.9,.3,1.15) both}
+.lemons figcaption{font-weight:900;font-size:1.35rem;line-height:1.1;margin-top:.5rem;overflow-wrap:anywhere}
+.lemons small{display:block;font-size:.95rem;font-weight:700;margin-top:.2rem}
+.answer{background:#fff;border-radius:1.75rem;padding:1.25rem;text-align:center}
+.answer p{font-weight:800}
+.answer strong{display:block;font-size:clamp(2.2rem,11vw,3.2rem);font-weight:900;line-height:1.05;letter-spacing:-.03em}
+.lemons figure:only-child{width:13rem}
+@keyframes pop{from{transform:scale(.3) rotate(-25deg)}}
+
+dialog{border:0;border-radius:1.75rem;padding:1.5rem;width:min(22rem,calc(100vw - 2.5rem));margin:auto;color:var(--ink);background:#fff}
+dialog::backdrop{background:rgba(7,56,44,.8)}
+dialog p{margin:.6rem 0 1.25rem}
+dialog ol{margin:.8rem 0 1.25rem;padding-left:1.4rem;display:grid;gap:.6rem;font-weight:700}
+@media (max-height:620px){.bowl svg{width:22%}.bowl svg:nth-child(2){width:27%}.pass svg{width:7rem}.slice{width:9rem}.secret{min-height:12rem}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-screen="home">
+<main id="app"></main>
+<dialog id="quit" aria-labelledby="quit-t">
+  <h2 id="quit-t">Stop this round?</h2>
+  <p>The secret word will be thrown away. Your players stay saved.</p>
+  <div class="stack">
+    <button class="big" id="quit-no">Keep playing</button>
+    <button class="big sun" id="quit-yes">Stop the round</button>
+  </div>
+</dialog>
+<dialog id="install" aria-labelledby="install-t">
+  <h2 id="install-t">Put it on your phone</h2>
+  <ol id="install-steps"></ol>
+  <button class="big" id="install-ok">OK</button>
+</dialog>
+<noscript>This game needs JavaScript. Please open it in Chrome.</noscript>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- WORDS: "word:small hint for the imposter". Add your own lines freely. ---------- */
+const CATEGORIES = [
+ {id:"food", name:"Food and drinks", words:`
+Pizza:slices|Burger:layers|Sushi:small pieces|Pancakes:breakfast|Popcorn:noisy|Ice cream:melts|Chocolate:gift|Spaghetti:messy|
+Banana:peel|Watermelon:summer|Strawberry:red|Pineapple:spiky|Coconut:hard shell|Avocado:green|Carrot:crunchy|Onion:tears|
+Garlic:strong smell|Mushroom:forest|Corn:yellow|Pumpkin:autumn|French fries:salty|Hot dog:street food|Sandwich:lunch box|Omelette:pan|
+Cheese:holes|Yogurt:spoon|Honey:sticky|Butter:spread|Bread:bakery|Croissant:flaky|Doughnut:round|Cookie:jar|
+Birthday cake:party|Cheesecake:dessert|Lollipop:stick|Milkshake:straw|Orange juice:morning|Coffee:awake|Noodles:chopsticks|Dumplings:steam`},
+ {id:"animals", name:"Animals", words:`
+Lion:king|Elephant:memory|Giraffe:tall|Zebra:pattern|Monkey:climbing|Kangaroo:jumping|Panda:slow eater|Koala:sleepy|
+Penguin:cold|Polar bear:white|Dolphin:clever|Shark:teeth|Whale:huge|Octopus:arms|Crab:sideways|Jellyfish:sting|
+Sea turtle:old|Frog:pond|Crocodile:river|Snake:no legs|Lizard:tail|Chameleon:colours|Owl:night|Eagle:sky|
+Parrot:talkative|Peacock:proud|Flamingo:pink|Chicken:farm|Duck:water|Cow:grass|Sheep:wool|Goat:mountains|
+Horse:riding|Donkey:stubborn|Camel:thirst|Rabbit:ears|Hedgehog:small and round|Squirrel:nuts|Bat:upside down|Butterfly:change`},
+ {id:"places", name:"Places", words:`
+Beach:towel|Airport:waiting|Hospital:clean|Library:quiet|Museum:old things|Cinema:dark|Supermarket:trolley|Barbershop:mirror|
+Swimming pool:blue|Zoo:tickets|Circus:tent|Theme park:queues|Playground:children|Football stadium:shouting|Gym:sweat|Restaurant:menu|
+Hotel:key|Castle:walls|Lighthouse:ships|Island:surrounded|Desert:dry|Jungle:wild|Volcano:hot|Waterfall:loud|
+Cave:echo|Farm:early morning|Train station:platform|Petrol station:quick stop|Police station:rules|Fire station:ready|Post office:stamps|Bank:safe|
+Pharmacy:advice|Bakery:good smell|Campsite:outdoors|Harbour:ropes|Space station:floating|Theatre:applause|Car park:empty spot|Rooftop:view`},
+ {id:"home", name:"Around the house", words:`
+Sofa:comfy|Pillow:soft|Blanket:warm|Mirror:copy|Toothbrush:twice a day|Shower:singing|Bathtub:relax|Towel:after water|
+Soap:slippery|Toilet paper:roll|Fridge:light inside|Microwave:beep|Oven:careful|Kettle:boiling|Toaster:pops|Blender:loud|
+Washing machine:spinning|Vacuum cleaner:dust|Iron:flat|Broom:corners|Bucket:handle|Light bulb:idea|Candle:flame|Curtains:window|
+Carpet:under your feet|Stairs:exercise|Doorbell:visitor|Door key:pocket|Alarm clock:annoying|Remote control:lost|Television:evening|Lamp:switch|
+Umbrella:weather|Suitcase:trip|Scissors:sharp|Fork:table|Teapot:pouring|Wardrobe:hangers|Plant pot:soil|Rubbish bin:lid`},
+ {id:"jobs", name:"Jobs", words:`
+Doctor:help|Nurse:care|Dentist:open wide|Teacher:questions|Firefighter:brave|Police officer:uniform|Pilot:above|Flight attendant:trolley service|
+Taxi driver:directions|Bus driver:stops|Chef:taste|Waiter:orders|Baker:wakes up early|Farmer:seasons|Gardener:growing|Fisherman:patience|
+Builder:helmet|Plumber:pipes|Electrician:wires|Mechanic:repairs|Carpenter:wood|Painter:colour|Hairdresser:chat|Tailor:measuring|
+Photographer:smile|Journalist:interview|Actor:pretend|Singer:stage|Dancer:rhythm|Magician:trick|Clown:funny shoes|Astronaut:far away|
+Scientist:experiment|Programmer:screen|Judge:decision|Lawyer:argument|Vet:pets|Lifeguard:watching|Referee:whistle|Detective:clues`},
+ {id:"fun", name:"Sports and hobbies", words:`
+Football:team|Basketball:height|Tennis:back and forth|Volleyball:hands|Table tennis:fast|Badminton:light|Golf:quiet sport|Bowling:strike|
+Boxing:rounds|Karate:belt|Swimming:breathing|Diving:deep|Surfing:balance|Skiing:snow|Ice skating:sliding|Skateboarding:falling|
+Cycling:legs|Running:shoes|Hiking:nature|Rock climbing:grip|Yoga:calm|Weightlifting:strong|Fishing:waiting quietly|Camping:night outside|
+Chess:thinking|Card games:luck|Video games:one more time|Jigsaw puzzle:pieces|Drawing:pencil|Origami:folding|Knitting:grandma|Cooking:kitchen|
+Baking:flour|Reading:imagination|Photography:moment|Karaoke:embarrassing|Playing guitar:strings|Playing drums:neighbours|Dancing:music|Hide and seek:counting`},
+ {id:"school", name:"School and tech", words:`
+Homework:after class|Exam:nervous|Backpack:heavy|Pencil case:zip|Eraser:mistake|Ruler:straight|Calculator:numbers|Dictionary:thick|
+Notebook:lines|Whiteboard:front|School bus:morning ride|Uniform:same|Classroom:chairs|Graduation:hat|Student card:photo|Group project:lazy friend|
+Computer:desk|Laptop:portable|Keyboard:letters|Computer mouse:click|Printer:paper|Webcam:camera on|Headphones:private|Microphone:voice|
+Phone charger:borrowed|Power bank:backup|Wi-Fi:invisible|Password:forgotten|Email:formal|Selfie:arm|Emoji:feelings|Group chat:notifications|
+Robot:machine|Drone:flying|Smartwatch:wrist|Battery:empty|USB stick:tiny|QR code:square|Computer virus:infection|3D glasses:cinema seat`},
+ {id:"morocco", name:"Morocco", words:`
+Tagine:slow cooking|Couscous:Friday|Mint tea:guests|Harira:Ramadan evening|Pastilla:sweet and salty|Msemen:square|Baghrir:tiny holes|Chebakia:honey|
+Amlou:almonds|Argan oil:goats and trees|Olives:market pile|Dates:palm|Sardines:coast|Djellaba:hood|Caftan:wedding|Babouches:feet|
+Hammam:scrub|Henna:hands and patterns|Zellige:mosaic|Riad:courtyard|Souk:bargaining|Medina:narrow streets|Tannery:strong colours|Atlas Mountains:hiking boots|
+Sahara:dunes|Marrakech:red city|Casablanca:big city|Chefchaouen:blue walls|Fes:oldest university|Tangier:two seas|Essaouira:wind|Agadir:holiday|
+Gnawa music:metal castanets|Atlas Lions:national pride|Grand taxi:shared|Dirham:wallet`}
+].map(c => ({id:c.id, name:c.name, words:c.words.split("|").map(s => {
+  const [w,h] = s.trim().split(":"); return {w:w, h:h};
+})}));
+
+/* ---------- SAVED DATA ---------- */
+const KEY = "sneaky-lemon-v1", MIN = 3, MAX = 12, TIMES = [0,2,3,5,8];
+const saved = {players:[], cats:CATEGORIES.map(c=>c.id), imposters:1, hint:true, minutes:3, used:{}};
+try {
+  const d = JSON.parse(localStorage.getItem(KEY)) || {};
+  if (Array.isArray(d.players)) saved.players = d.players.filter(n => typeof n === "string" && n.trim()).slice(0,MAX);
+  if (Array.isArray(d.cats)) saved.cats = d.cats.filter(id => CATEGORIES.some(c => c.id === id));
+  if ([1,2,3].includes(d.imposters)) saved.imposters = d.imposters;
+  if (typeof d.last === "string") saved.last = d.last;
+  if (typeof d.hint === "boolean") saved.hint = d.hint;
+  if (TIMES.includes(d.minutes)) saved.minutes = d.minutes;
+  if (d.used && typeof d.used === "object") CATEGORIES.forEach(c => { if (Array.isArray(d.used[c.id])) saved.used[c.id] = d.used[c.id]; });
+} catch(e) {}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch(e) {} }
+
+/* ---------- SMALL HELPERS ---------- */
+const app = document.getElementById("app"), quitBox = document.getElementById("quit");
+function el(tag, props, ...kids){
+  const n = document.createElement(tag);
+  for (const k in (props||{})) {
+    const v = props[k];
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (k === "disabled" || k === "checked") n[k] = v;
+    else n.setAttribute(k, v);
+  }
+  n.append(...kids.filter(x => x !== null && x !== undefined && x !== false));
+  return n;
+}
+function svg(markup){ const t = document.createElement("template"); t.innerHTML = markup.trim(); return t.content.firstChild; }
+function rnd(n){ // fair random number from 0 to n-1
+  const a = new Uint32Array(1), limit = Math.floor(4294967296/n)*n;
+  do crypto.getRandomValues(a); while (a[0] >= limit);
+  return a[0] % n;
+}
+function sample(list, n){ const a = list.slice(), out = []; while (n-- > 0) out.push(a.splice(rnd(a.length),1)[0]); return out; }
+function andList(a){ return a.length < 2 ? a.join("") : a.slice(0,-1).join(", ") + " and " + a[a.length-1]; }
+function fit(n){ // make long words smaller so they never break in the middle
+  let s = parseFloat(getComputedStyle(n).fontSize);
+  while (n.scrollWidth > n.clientWidth && s > 16) n.style.fontSize = (s -= 2) + "px";
+}
+const maxImposters = n => Math.max(1, Math.min(3, Math.floor((n-1)/2)));
+
+function orange(asleep){
+  const eyes = asleep
+    ? '<path d="M30 56q7 7 14 0M58 56q7 7 14 0" fill="none" stroke="#10302a" stroke-width="4.5" stroke-linecap="round"/>'
+    : '<circle cx="37" cy="54" r="5.5" fill="#10302a"/><circle cx="65" cy="54" r="5.5" fill="#10302a"/>';
+  return svg('<svg class="fruit" viewBox="0 0 102 108" aria-hidden="true"><circle cx="51" cy="60" r="46" fill="#ff9a3d" stroke="#10302a" stroke-width="4.5"/><path d="M51 15C54 0 74-2 84 5 80 19 64 23 51 15z" fill="#3fae5a" stroke="#10302a" stroke-width="4.5" stroke-linejoin="round"/>'
+    + eyes + (asleep ? '<circle cx="51" cy="74" r="4.5" fill="#10302a"/>' : '<path d="M38 69q13 14 26 0" fill="none" stroke="#10302a" stroke-width="4.5" stroke-linecap="round"/>') + '</svg>');
+}
+function lemon(){
+  return svg('<svg class="fruit" viewBox="0 0 128 100" aria-hidden="true"><path d="M4 52c8-2 10-8 16-17C32 17 48 10 64 10s32 7 44 25c6 9 8 15 16 17-8 2-10 8-16 17C96 87 80 94 64 94S32 87 20 69C14 60 12 54 4 52z" fill="#fff06b" stroke="#10302a" stroke-width="4.5" stroke-linejoin="round"/><path d="M36 38l17 7M92 38l-17 7" stroke="#10302a" stroke-width="4.5" stroke-linecap="round"/><circle cx="47" cy="54" r="5.5" fill="#10302a"/><circle cx="81" cy="54" r="5.5" fill="#10302a"/><path d="M50 72q18 8 30-5" fill="none" stroke="#10302a" stroke-width="4.5" stroke-linecap="round"/></svg>');
+}
+function citrusSlice(){ // 12 juicy segments = the time that is left
+  let s = '<svg class="slice" viewBox="-100 -100 200 200" aria-hidden="true"><circle r="96" fill="#ff7a1a" stroke="#10302a" stroke-width="5"/><circle r="82" fill="#fff"/>';
+  for (let i=0;i<12;i++){
+    const p = (r,d) => { const t=(i*30+d-90)*Math.PI/180; return (r*Math.cos(t)).toFixed(1)+" "+(r*Math.sin(t)).toFixed(1); };
+    s += '<path d="M'+p(14,15)+'L'+p(74,3.5)+'A74 74 0 0 1 '+p(74,26.5)+'Z" fill="#ff9a3d" stroke="#ff9a3d" stroke-width="5" stroke-linejoin="round"/>';
+  }
+  return svg(s + '</svg>');
+}
+
+/* ---------- SCREENS ---------- */
+let screen = "home", round = null, hideSecret = null, tick = null, audio = null, wake = null;
+const inRound = () => ["pass","card","talk","vote"].includes(screen) || (screen === "result" && round && !round.over);
+
+function show(name, ...kids){
+  if (hideSecret) { hideSecret(); hideSecret = null; }
+  clearInterval(tick); tick = null;
+  screen = name;
+  document.body.dataset.screen = name;
+  app.replaceChildren(...kids);
+  document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.body).getPropertyValue("--bg").trim() || "#ff7a1a";
+  scrollTo(0,0);
+  const h = app.querySelector("h1"); if (h) { h.tabIndex = -1; h.focus({preventScroll:true}); }
+  guardBack();
+}
+const topBar = (label, fn, right) => el("div",{class:"top"}, el("button",{class:"link",onclick:fn},label), right || "");
+const quitBar = () => topBar("Stop", askQuit);
+
+function home(){
+  round = null;
+  show("home",
+    el("div",{class:"hero"},
+      el("div",{class:"bowl"}, orange(), lemon(), orange()),
+      el("h1",{},"Sneaky Lemon"),
+      el("ol",{class:"how"},
+        el("li",{},"Everyone sees the same secret word."),
+        el("li",{},"The imposter does not know it."),
+        el("li",{},"Say one clue each. Find the imposter!"))),
+    el("div",{class:"end stack"}, el("button",{class:"big",onclick:players},"Play"), installButton()));
+}
+
+function players(){
+  const list = el("ul",{class:"names","aria-label":"Players"}), warn = el("p",{class:"warn",role:"status"}),
+        input = el("input",{type:"text",maxlength:"14",placeholder:"Type a name","aria-label":"Player name",autocomplete:"off",autocapitalize:"words",enterkeyhint:"done",dir:"auto"}),
+        next = el("button",{class:"big",onclick:() => { if (input.value.trim() && !add()) return; if (saved.players.length >= MIN) settings(); }}),
+        title = el("h1",{},"Who is playing?");
+  function add(){
+    const n = input.value.replace(/\s+/g," ").trim();
+    if (!n) return false;
+    if (saved.players.length >= MAX) { warn.textContent = "The game is full: " + MAX + " players."; return false; }
+    if (saved.players.some(p => p.toLowerCase() === n.toLowerCase())) { warn.textContent = n + " is already here. Use another name."; return false; }
+    saved.players.push(n); save(); input.value = ""; draw(); return true;
+  }
+  function draw(){
+    warn.textContent = "";
+    list.replaceChildren(...saved.players.map((n,i) => el("li",{}, orange(), el("span",{dir:"auto"},n),
+      el("button",{"aria-label":"Remove "+n,onclick:() => { saved.players.splice(i,1); save(); draw(); input.focus({preventScroll:true}); }},"\u00d7"))));
+    label();
+  }
+  function label(){ // a name still in the box counts too
+    const need = MIN - saved.players.length - (input.value.trim() ? 1 : 0);
+    next.disabled = need > 0;
+    next.textContent = need > 0 ? "Add " + need + " more" : "Next";
+  }
+  input.addEventListener("input", label);
+  show("players", topBar("Back", home), title,
+    el("form",{class:"add",onsubmit:e => { e.preventDefault(); add(); input.focus({preventScroll:true}); }}, input, el("button",{type:"submit"},"Add")),
+    warn, list, el("div",{class:"end"}, next));
+  draw();
+}
+
+function settings(){
+  round = null;
+  const n = saved.players.length, max = maxImposters(n);
+  if (saved.imposters > max) saved.imposters = max;
+  const start = el("button",{class:"big",onclick:newRound},"Start the round"), warn = el("p",{class:"warn",role:"status"});
+  const catBtns = CATEGORIES.map(c => {
+    const left = c.words.filter(x => !(saved.used[c.id]||[]).includes(x.w)).length || c.words.length;
+    return el("button",{class:"cat",onclick:() => {
+      saved.cats = saved.cats.includes(c.id) ? saved.cats.filter(x => x !== c.id) : saved.cats.concat(c.id); sync(); }},
+      c.name, el("small",{}, left + " new words"));
+  });
+  const all = el("button",{class:"link",onclick:() => { saved.cats = saved.cats.length === CATEGORIES.length ? [] : CATEGORIES.map(c=>c.id); sync(); }});
+  const seg = (label, items, get, set) => {
+    const b = items.map(it => el("button",{disabled:!!it.off,onclick:() => { set(it.v); sync(); }}, it.t));
+    return {node:el("div",{class:"seg",role:"group","aria-label":label},...b), sync:() => b.forEach((x,i) => x.setAttribute("aria-pressed", get() === items[i].v))};
+  };
+  const imp = seg("Number of imposters",[1,2,3].map(v => ({v,t:String(v),off:v>max})),()=>saved.imposters,v=>saved.imposters=v);
+  const tim = seg("Talk timer",TIMES.map(v => ({v,t:v ? String(v) : "Off"})),()=>saved.minutes,v=>saved.minutes=v);
+  function sync(){
+    catBtns.forEach((b,i) => b.setAttribute("aria-pressed", saved.cats.includes(CATEGORIES[i].id)));
+    all.textContent = saved.cats.length === CATEGORIES.length ? "Clear all" : "Pick all";
+    imp.sync(); tim.sync();
+    start.disabled = !saved.cats.length;
+    warn.textContent = saved.cats.length ? "" : "Pick at least one category.";
+    save();
+  }
+  show("settings", topBar("Back", players), el("h1",{},"Set up the round"),
+    el("section",{class:"block"}, el("div",{class:"row"}, el("h2",{},"Words"), all), el("div",{class:"cats"},...catBtns)),
+    el("section",{class:"block"}, el("div",{class:"row"}, el("h2",{},"Imposters"),
+      max < 3 ? el("span",{class:"note"}, (max+1) + " imposters need " + (max*2+3) + " players") : ""), imp.node),
+    el("section",{class:"block"}, el("div",{class:"row"}, el("h2",{},"Talk timer"), el("span",{class:"note"},"minutes")), tim.node),
+    el("label",{class:"switch block"}, el("div",{}, el("b",{},"Help the imposter"), "Shows a small hint"),
+      el("input",{type:"checkbox",role:"switch",checked:saved.hint,onchange:e => { saved.hint = e.target.checked; save(); }})),
+    el("div",{class:"end"}, warn, start));
+  sync();
+}
+
+function pickWord(){ // no word comes back until every chosen category is finished
+  const cats = CATEGORIES.filter(c => saved.cats.includes(c.id));
+  const fresh = () => cats.flatMap(c => c.words.filter(x => !(saved.used[c.id]||[]).includes(x.w)).map(x => ({w:x.w,h:x.h,c:c})));
+  let pool = fresh();
+  if (!pool.length) {
+    const last = saved.last; cats.forEach(c => saved.used[c.id] = []);
+    pool = fresh().filter(x => x.w !== last);
+  }
+  const p = pool[rnd(pool.length)];
+  (saved.used[p.c.id] = saved.used[p.c.id] || []).push(p.w); saved.last = p.w; save();
+  return p;
+}
+function newRound(){
+  const names = saved.players.slice(), n = Math.min(saved.imposters, maxImposters(names.length)), p = pickWord();
+  round = {names, word:p.w, hint:p.h, cat:p.c.name, useHint:saved.hint, minutes:saved.minutes,
+    imposters:sample(names.map((_,i)=>i), n), starter:rnd(names.length), i:0, over:false};
+  keepAwake(); pass();
+}
+
+function pass(){
+  const r = round, name = r.names[r.i];
+  show("pass", quitBar(),
+    el("div",{class:"pass"}, orange(true), el("p",{},"Pass the phone to"), el("h1",{dir:"auto"},name),
+      el("div",{class:"dots",role:"img","aria-label":"Player "+(r.i+1)+" of "+r.names.length}, ...r.names.map((_,i) => el("i",{class:i<r.i?"done":i===r.i?"now":""})))),
+    el("div",{class:"end"}, el("button",{class:"big sun",onclick:card},"I am " + name)));
+}
+
+function card(){
+  const r = round, last = r.i === r.names.length-1, box = el("div",{class:"secret","aria-live":"polite"});
+  let open = false, since = 0, seen = false;
+  const hold = el("button",{class:"hold"},"Hold to look"),
+    done = el("button",{class:"big light",disabled:true,onclick:() => { if (open || !seen) return; r.i++; last ? talk() : pass(); }}, last ? "Done, start talking" : "Done, pass the phone");
+  function closed(){ box.className = "secret"; box.replaceChildren(orange(true), el("p",{class:"label"},"Make sure nobody is looking")); }
+  function look(){
+    if (open) return;
+    open = true; since = Date.now();
+    const bad = r.imposters.includes(r.i);
+    let tip = "Give a clue about it, but do not make it too easy.";
+    if (bad) {
+      tip = r.useHint ? "Hint: " + r.hint + ". Category: " + r.cat + "." : "You do not know the word. Listen well and act normal.";
+      if (r.imposters.length > 1) tip += " You are not the only one.";
+    }
+    box.className = "secret open";
+    box.replaceChildren(el("p",{class:"label"}, bad ? "You are the" : "The word is"), el("p",{class:"word"}, bad ? "Imposter" : r.word), el("p",{class:"tip"}, tip)); fit(box.querySelector(".word"));
+    hold.classList.add("down"); hold.textContent = "Let go to hide"; done.disabled = true;
+  }
+  function hide(){
+    if (!open) return;
+    open = false; if (Date.now() - since > 350) seen = true;
+    closed(); hold.classList.remove("down"); hold.textContent = seen ? "Hold to look again" : "Hold to look"; done.disabled = !seen;
+  }
+  hold.addEventListener("pointerdown", e => { if (e.button) return; try { hold.setPointerCapture(e.pointerId); } catch(x) {} look(); });
+  ["pointerup","pointercancel","lostpointercapture","blur"].forEach(t => hold.addEventListener(t, hide));
+  hold.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) look(); } });
+  hold.addEventListener("keyup", hide);
+  hold.addEventListener("contextmenu", e => e.preventDefault());
+  closed();
+  show("card", el("div",{class:"top"}, el("h1",{dir:"auto",style:"font-size:1.6rem"}, r.names[r.i]), el("button",{class:"link",onclick:askQuit},"Stop")),
+    box, el("div",{class:"stack",style:"padding-top:1rem"}, hold, done));
+  hideSecret = hide;
+}
+
+function talk(){
+  const r = round, total = r.minutes*60000, vote = el("button",{class:"big",onclick:votes},"Vote now");
+  const first = el("div",{class:"first"}, el("h1",{dir:"auto"}, r.names[r.starter] + " starts"), el("p",{class:"note"},"Say one clue each, then go around the circle."));
+  if (!total) {
+    show("talk", quitBar(), el("div",{class:"talk"}, citrusSlice(), first), el("div",{class:"end"}, vote));
+    return;
+  }
+  let left = total, until = 0, full = total, rang = false;
+  const slice = citrusSlice(), segs = [...slice.querySelectorAll("path")], clock = el("p",{class:"clock",role:"timer"}),
+    go = el("button",{class:"big light",onclick:() => { until ? pause() : run(); }},"Start timer"),
+    more = el("button",{class:"big light",onclick:() => { now(); left += 60000; full = Math.max(full,left); rang = false; if (until) until = Date.now()+left; draw(); }},"+1 minute");
+  function now(){ if (until) left = Math.max(0, until - Date.now()); }
+  function run(){ if (left <= 0) return; until = Date.now()+left; try { audio = audio || new (window.AudioContext||window.webkitAudioContext)(); audio.resume(); } catch(e) {} draw(); }
+  function pause(){ now(); until = 0; draw(); }
+  function draw(){
+    now();
+    const s = Math.ceil(left/1000);
+    clock.className = s ? "clock" : "clock up";
+    clock.textContent = s ? Math.floor(s/60) + ":" + String(s%60).padStart(2,"0") : "Time is up!";
+    segs.forEach((p,i) => p.style.opacity = i < Math.ceil(left/full*12) ? 1 : .12);
+    if (!s && !rang) { rang = true; until = 0; ring(); }
+    go.disabled = !s;
+    go.textContent = until ? "Pause" : left === total && !rang ? "Start timer" : "Continue";
+  }
+  show("talk", quitBar(), el("div",{class:"talk"}, slice, clock, first, el("div",{class:"pair"}, go, more)), el("div",{class:"end"}, vote));
+  draw(); tick = setInterval(() => { if (until) draw(); }, 200);
+}
+function ring(){
+  try { navigator.vibrate && navigator.vibrate([200,100,200]); } catch(e) {}
+  try { [0,.22,.44].forEach((d,i) => { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime+d;
+    o.frequency.value = [660,660,880][i]; g.gain.setValueAtTime(.25,t); g.gain.exponentialRampToValueAtTime(.001,t+.2); o.connect(g).connect(audio.destination); o.start(t); o.stop(t+.2); }); } catch(e) {}
+}
+
+function votes(){
+  const r = round, n = r.imposters.length, picked = [];
+  const ok = el("button",{class:"big",onclick:() => { if (picked.length === n) { r.picked = picked.slice(); result(); } }});
+  const btns = r.names.map((name,i) => el("button",{"aria-pressed":"false",onclick:() => {
+    const at = picked.indexOf(i);
+    if (at >= 0) picked.splice(at,1); else { if (picked.length === n) picked.shift(); picked.push(i); }
+    draw(); }}, orange(), el("span",{dir:"auto"},name)));
+  function draw(){
+    btns.forEach((b,i) => b.setAttribute("aria-pressed", picked.includes(i)));
+    ok.disabled = picked.length < n;
+    ok.textContent = picked.length < n ? (n === 1 ? "Pick 1 player" : "Pick " + (n-picked.length) + " more") : "Reveal";
+  }
+  show("vote", quitBar(), el("h1",{}, n === 1 ? "Who is the imposter?" : "Who are the " + n + " imposters?"),
+    el("p",{class:"note",style:"margin-top:.6rem"}, "Count to 3 and all point at someone. Then tap " + (n === 1 ? "the player" : "the " + n + " players") + " with the most votes. A tie? Talk more and point again."),
+    el("div",{class:"vote"},...btns),
+    el("div",{class:"end stack"}, ok, el("button",{class:"link",onclick:() => { r.picked = null; result(); }},"Skip the vote and show the answer")));
+  draw();
+}
+
+function result(){
+  const r = round, bad = r.imposters.slice().sort((a,b)=>a-b), one = bad.length === 1, voted = !!r.picked,
+    caught = voted && bad.every(i => r.picked.includes(i));
+  const title = el("h1",{class:"center"}, !voted ? (one ? "The imposter was" : "The imposters were") : caught ? (one ? "You caught the imposter!" : "You caught them all!") : one ? "The imposter wins!" : "The imposters win!");
+  const line = el("p",{class:"center",style:"font-weight:700;margin-top:.5rem"}), answer = el("div",{class:"answer"}, el("p",{},"The word was"), el("strong",{},r.word)), end = el("div",{class:"end stack"});
+  const figs = el("div",{class:"lemons"},...bad.map(i => el("figure",{}, lemon(), el("figcaption",{dir:"auto"},r.names[i]),
+    voted && !one ? el("small",{}, r.picked.includes(i) ? "Caught" : "Got away") : null)));
+  const again = () => {
+    r.over = true;
+    const t = app.querySelector(".top"); if (t) t.replaceChildren();
+    end.replaceChildren(el("button",{class:"big",onclick:newRound},"Play again"), el("button",{class:"big light",onclick:settings},"Change settings"), el("button",{class:"link",onclick:players},"Change players"));
+  };
+  const body = el("div",{class:"grow"}, title, line, figs);
+  if (caught) {
+    line.textContent = "Last chance, " + andList(bad.map(i => r.names[i])) + ": say the secret word out loud to steal the win.";
+    end.append(el("button",{class:"big",onclick:() => {
+      body.append(answer); fit(answer.lastChild); line.textContent = "Was the guess right?";
+      const finish = stolen => { title.textContent = stolen ? (one ? "The imposter steals the win!" : "The imposters steal the win!") : "The friends win!"; line.textContent = stolen ? "Caught, but clever." : "Great work, everyone."; again(); };
+      end.replaceChildren(el("button",{class:"big",onclick:() => finish(false)},"Wrong guess"), el("button",{class:"big light",onclick:() => finish(true)},"Right guess"));
+    }},"Show the word"));
+  } else {
+    if (voted) { const wrong = r.picked.filter(i => !bad.includes(i)).map(i => r.names[i]); line.textContent = andList(wrong) + (wrong.length > 1 ? " were" : " was") + " innocent."; }
+    body.append(answer); again();
+  }
+  show("result", r.over ? el("div",{class:"top"}) : quitBar(), body, end); if (r.over) fit(answer.lastChild);
+}
+
+/* ---------- INSTALL (only when the game is opened from a web link) ---------- */
+const onWeb = /^https?:$/.test(location.protocol) && isSecureContext, ua = navigator.userAgent, installBox = document.getElementById("install");
+const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+let askInstall = null;
+function installButton(){
+  return onWeb && !installed() ? el("button",{class:"big light",onclick:install},"Install the app") : null;
+}
+async function install(){
+  if (askInstall) { const p = askInstall; askInstall = null; p.prompt(); await p.userChoice; return; }
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const inChat = /MicroMessenger|QQ\/|Instagram|FBAN|FBAV/.test(ua);
+  const steps = inChat ? ["Tap the \u2026 menu at the top.", ios ? "Choose Open in Safari." : "Choose Open in browser, then Chrome.", "Tap Install the app again there."]
+    : ios ? ["Open this page in Safari.", "Tap the Share button (a square with an arrow up). If you do not see it, tap \u2026 first.", "Tap Add to Home Screen, then Add.", "Open the game once from its new icon while you have internet."]
+    : ["Open this page in Chrome.", "Tap the \u22ee menu.", "Tap Install app or Add to Home screen."];
+  document.getElementById("install-steps").replaceChildren(...steps.map(s => el("li",{},s)));
+  installBox.showModal();
+}
+document.getElementById("install-ok").onclick = () => installBox.close();
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); askInstall = e; });
+addEventListener("appinstalled", () => { askInstall = null; if (screen === "home") home(); });
+if (onWeb && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+/* ---------- STOP, BACK BUTTON, SCREEN AWAKE ---------- */
+function askQuit(){ if (hideSecret) hideSecret(); if (!quitBox.open) quitBox.showModal(); }
+document.getElementById("quit-no").onclick = () => quitBox.close();
+document.getElementById("quit-yes").onclick = () => { quitBox.close(); settings(); };
+let guarded = false;
+function guardBack(){ if (screen !== "home" && !guarded) { try { history.pushState({g:1},""); guarded = true; } catch(e) {} } }
+addEventListener("popstate", () => {
+  guarded = false;
+  if (quitBox.open) quitBox.close();
+  else if (inRound()) askQuit();
+  else if (screen === "settings" || screen === "result") players();
+  else if (screen === "players") home();
+  guardBack();
+});
+async function keepAwake(){ try { if (navigator.wakeLock && (!wake || wake.released)) wake = await navigator.wakeLock.request("screen"); } catch(e) {} }
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (hideSecret) hideSecret(); } else if (inRound()) keepAwake(); });
+["blur","pagehide"].forEach(t => addEventListener(t, () => { if (hideSecret) hideSecret(); }));
+
+home();
+})();
+</script>
+</body>
+</html>
